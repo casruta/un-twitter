@@ -2,7 +2,17 @@
 
 ## Repeatable browser checks
 
-After implementation, run the unpacked Manifest V3 extension in a fresh Chromium profile. Serve synthetic X-shaped pages at intercepted X URLs so the real manifest matches and content scripts run with no account or internet dependency. Use fictional accounts. Assert what is visible and keyboard-focusable in the browser, including after asynchronous updates.
+Install and run the browser suite from the repository root.
+
+```sh
+npm ci
+npx playwright install chromium
+npm test
+```
+
+The suite loads the unpacked Manifest V3 extension in fresh Chromium profiles. It serves synthetic X pages at intercepted X and Twitter URLs, so the real manifest and content scripts run with fictional accounts. The tests need no X session. They check what is visible and keyboard-focusable, including after asynchronous updates.
+
+To use an existing Chromium installation that allows unpacked extensions, set `CHROMIUM_EXECUTABLE_PATH` when running `npm test`.
 
 | Case | Pass condition |
 | --- | --- |
@@ -18,7 +28,7 @@ For initial rendering, delay author lookup and sample rendered frames during a c
 
 ## Live Chrome smoke test
 
-1. Once the extension exists, open `chrome://extensions`, turn on **Developer mode**, and choose **Load unpacked**. Select the folder containing `manifest.json`.
+1. Open `chrome://extensions`, turn on **Developer mode**, and choose **Load unpacked**. Select the `extension` folder containing `manifest.json`.
 2. In a signed-in Chrome profile, confirm that **For You** and **Following** have posts with filtering off. Enable filtering, reload and switch between the tabs, then scroll. Feed posts from other accounts should disappear while the surrounding controls remain usable.
 3. Open the Home composer, type a draft, and discard it. Open a profile and an individual post from another account, then use Back to return to Home. Confirm the filter applies again.
 4. Toggle the filter off and on while Home is open, then open Home in a new tab. Check that both tabs use the same setting. If a known own post, quote post, or promoted post is unavailable on live Home, record that case as fixture-tested only.
@@ -26,3 +36,7 @@ For initial rendering, delay author lookup and sample rendered frames during a c
 ## Release criteria
 
 All repeatable checks pass and the live smoke test passes on the current stable Chrome. Record the browser version, which Home tabs were exercised, and any cases covered only by synthetic pages. A visible third-party post on enabled Home, a hidden own post after account identification, a broken Home control, or a filtered post on another page blocks release.
+
+## Version 0.1.0 verification
+
+All seven automated tests passed in Chrome for Testing 145.0.7632.6, with both Home tabs covered by synthetic pages. The signed-in smoke test is pending because the Cloud browser could not open X Home.

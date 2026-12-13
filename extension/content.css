@@ -1,0 +1,23 @@
+:root[data-untwitter-home] [data-testid="primaryColumn"] [data-testid="cellInnerDiv"]
+article[data-testid="tweet"]:not([data-untwitter-own-post]),
+:root[data-untwitter-home] [data-testid="primaryColumn"] [data-testid="cellInnerDiv"]
+article[data-testid="tweet"]:not([data-untwitter-own-post]) * {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Let X keep measuring rows it positions itself. Collapse ordinary flow posts. */
+:root[data-untwitter-home] [data-testid="primaryColumn"]
+[data-testid="cellInnerDiv"]:not([style*="position: absolute"]):not([style*="transform"])
+article[data-testid="tweet"]:not([data-untwitter-own-post]) {
+  display: none !important;
+}
+
+:root[data-untwitter-home] [data-testid="primaryColumn"] [data-testid="cellInnerDiv"]
+article[data-testid="tweet"] :is(
+  [data-testid="quoteTweet"],
+  [role="link"]:has(:is([data-testid="User-Name"], [data-testid="tweetText"])),
+  a[href*="/status/"]:has(:is([data-testid="User-Name"], [data-testid="tweetText"]))
+):not([data-untwitter-own-quote]) {
+  display: none !important;
+}

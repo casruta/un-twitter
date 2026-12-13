@@ -1,14 +1,18 @@
-# X Timeline Filter
+# Un Twitter
 
-A planned Chrome extension that hides other people's posts in X's Home timeline. The sidebar, search, composer, and Home tabs remain available. Profiles, search results, messages, and individual post pages behave normally.
+Un Twitter hides other people’s posts from the **For You** and **Following** timelines on X Home. The sidebar, search, composer, and Home tabs stay visible. You can still view profiles, search results, messages, notifications, and individual posts.
 
-## First version
+## Install in Chrome
 
-- Filter both **For You** and **Following**, including posts inserted after the page loads.
-- Keep posts authored by the active account. Hide quoted posts from other accounts inside those posts. Hide promoted posts and reposts that display another account's post.
-- Provide a **Hide Home timeline posts** toggle in the Chrome toolbar. Filtering starts enabled, and Chrome stores the preference locally.
-- Use a Manifest V3 content script and scoped stylesheet on X and Twitter. Identify Home timeline rows and the original post author using page markup. Reapply the filter when X changes routes, replaces rows, or switches accounts. Keep page data on-device.
+1. Fetch this repository with Git or [download it as a ZIP](https://github.com/casruta/un-twitter/archive/refs/heads/main.zip) and unzip it.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select the `extension` folder containing `manifest.json`.
+4. Open X Home. Reload any X tab that was already open during installation.
 
-If author detection fails, hide the affected Home post instead of guessing. If X changes its timeline markup, use the release checks in the [test plan](TEST_PLAN.md) to verify compatibility.
+Filtering starts on. Open **Un Twitter** from Chrome’s Extensions menu to turn **Hide Home timeline posts** on or off. You can pin the extension to keep the switch one click away.
 
-This repository currently contains the project scope and test plan. The extension is pending implementation.
+## How filtering works
+
+Un Twitter keeps posts it can identify as yours and hides other accounts’ quotes inside your posts. Unidentified posts stay hidden while the filter is on. It applies to X and Twitter pages in Chrome, stores the toggle locally, and makes no network requests of its own.
+
+The filter relies on X’s page markup. Some feed rows may leave blank space so X can keep scrolling and loading rows normally. See the [test plan](TEST_PLAN.md) for automated checks and the signed-in X smoke test.
