@@ -1,23 +1,78 @@
-:root[data-untwitter-home] [data-testid="primaryColumn"] [data-testid="cellInnerDiv"]
-article[data-testid="tweet"]:not([data-untwitter-own-post]),
-:root[data-untwitter-home] [data-testid="primaryColumn"] [data-testid="cellInnerDiv"]
-article[data-testid="tweet"]:not([data-untwitter-own-post]) * {
+/*
+ * Un Twitter hides two things and leaves the rest of X as it is:
+ * 1. Posts in the Home timeline (For You and Following). The tabs and the
+ *    composer above the timeline stay.
+ * 2. Trending topics: the sidebar's "What's happening" and "Today's News"
+ *    boxes, and trend rows on Explore.
+ *
+ * X has two web apps and is moving accounts from the older to the newer one.
+ * The older app is found by its test IDs. The newer one has none, so it is
+ * found by its page structure and link addresses. Neither depends on the
+ * language X is shown in. content.js checks that the timeline is still found.
+ */
+
+/*
+ * Home timeline. The list is squeezed to nothing instead of removed, so X can
+ * still measure its rows. With display: none every row measures zero, which can
+ * make X keep loading more posts to fill the page.
+ *
+ * The [data-pinned-timeline] rule finds the newer app's Home by its tabs, so
+ * the timeline also stays hidden behind a dialog that has its own address.
+ */
+:root[data-untwitter-home] [data-testid="primaryColumn"] :is([aria-label^="Timeline: "], :has(> [data-testid="cellInnerDiv"])),
+:root[data-untwitter-on] [aria-label="Timeline: Your Home Timeline"],
+:root[data-untwitter-home] main section:not(header *):has(li[data-index]),
+:root[data-untwitter-on] main:has([role="tab"][data-pinned-timeline]) section:not(header *):has(li[data-index]) {
+  height: 0 !important;
+  min-height: 0 !important;
+  overflow: clip !important;
   visibility: hidden !important;
-  pointer-events: none !important;
 }
 
-/* Let X keep measuring rows it positions itself. Collapse ordinary flow posts. */
-:root[data-untwitter-home] [data-testid="primaryColumn"]
-[data-testid="cellInnerDiv"]:not([style*="position: absolute"]):not([style*="transform"])
-article[data-testid="tweet"]:not([data-untwitter-own-post]) {
+/*
+ * Backup: posts on Home are never visible, even where the rule above misses
+ * them. content.js then removes the space they leave and warns in the popup.
+ */
+:root[data-untwitter-home] main article:not(form *, [role="dialog"] *) {
+  visibility: hidden !important;
+}
+:root[data-untwitter-home][data-untwitter-fallback] main article:not(form *, [role="dialog"] *) {
   display: none !important;
 }
 
-:root[data-untwitter-home] [data-testid="primaryColumn"] [data-testid="cellInnerDiv"]
-article[data-testid="tweet"] :is(
-  [data-testid="quoteTweet"],
-  [role="link"]:has(:is([data-testid="User-Name"], [data-testid="tweetText"])),
-  a[href*="/status/"]:has(:is([data-testid="User-Name"], [data-testid="tweetText"]))
-):not([data-untwitter-own-quote]) {
+/* Trending topics, older app. */
+:root[data-untwitter-on] [data-testid="trend"],
+:root[data-untwitter-on] [data-testid="cellInnerDiv"]:has([data-testid="trend"]),
+:root[data-untwitter-on] [data-testid="news_sidebar"] {
+  display: none !important;
+}
+
+/*
+ * The older app's sidebar boxes, heading and "Show more" link included. Only
+ * the box right around the trends or news is hidden, never one that also holds
+ * search, Who to follow or the footer links. Explore links are matched in full,
+ * so a link to an account such as @explorecanada doesn't count.
+ */
+:root[data-untwitter-on] [data-testid="sidebarColumn"]
+:is(
+  section:has([data-testid="trend"], a[href="/explore"], a[href^="/explore/"], a[href^="/i/trending/"]),
+  div:has(> section [data-testid="trend"], > section a[href="/explore"], > section a[href^="/explore/"], > section a[href^="/i/trending/"], > [data-testid="news_sidebar"])
+):not(:has(form, input, aside, nav, [data-testid="UserCell"])) {
+  display: none !important;
+}
+
+/*
+ * The same boxes in the newer app, where each is a section in an aside.
+ * Navigation is never hidden, even if X moves its menu into an aside.
+ */
+:root[data-untwitter-on] aside
+section:not(nav *):has(a[href="/explore"], a[href^="/explore/"], a[href^="/i/trending/"]):not(:has(form, nav, [data-who-to-follow])) {
+  display: none !important;
+}
+
+/* Trend and news rows on Explore. Rows that hold a post or a person stay. */
+:root[data-untwitter-explore] main
+li[data-index]:has(a[href^="/search?"], a[href^="/i/trending/"]):not(:has(article, .x-avatar, [data-who-to-follow])),
+:root[data-untwitter-explore] [data-testid="cellInnerDiv"]:has(a[href^="/i/trending/"]):not(:has(article, [data-testid="UserCell"])) {
   display: none !important;
 }

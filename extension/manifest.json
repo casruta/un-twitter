@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Un Twitter",
-  "description": "Hide other accounts' posts from your X Home timeline.",
-  "version": "0.1.0",
+  "description": "Hide your X Home timeline and trending topics. Posting and the rest of X keep working.",
+  "version": "0.2.0",
   "permissions": ["storage"],
   "action": {
     "default_title": "Un Twitter",
