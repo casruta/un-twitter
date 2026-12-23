@@ -41,4 +41,6 @@ All repeatable checks pass and the live smoke test passes on the current stable 
 
 ## Version 0.2.0 verification
 
-The synthetic page tests and the signed-in smoke test are pending. The extension’s scripts pass a syntax check, and the hiding rules were checked in jsdom against the synthetic pages of both X apps.
+All 12 synthetic page tests passed in Chromium on GitHub Actions (Ubuntu 24.04, Playwright 1.58.2) on Dec 23, 2026. They cover both X web apps. The signed-in smoke test is pending.
+
+The Tests workflow in `.github/workflows/test.yml` runs the suite on every push and pull request, and can be started by hand from the Actions tab.
