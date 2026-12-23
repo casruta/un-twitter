@@ -61,7 +61,7 @@
     const main = document.querySelector("main");
     if (!main) return;
     const stray = [...main.querySelectorAll("article")]
-      .some((post) => !post.closest(timelines) && !post.closest("form"));
+      .some((post) => !post.closest(timelines) && !post.closest('form, [role="dialog"]'));
 
     if (stray) {
       straySince ||= Date.now();

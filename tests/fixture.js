@@ -49,6 +49,7 @@ const sidebar = (lang) => `
   <div data-testid="sidebarColumn">
     <div id="sidebar-stack">
       <form role="search" id="sidebar-search"><input type="search" aria-label="Search X"></form>
+      <div id="live-box"><h2>Live on X</h2><a href="/explorecanada">Explore Canada</a></div>
       <div id="news-box"><div data-testid="news_sidebar">
         <h2 id="news-heading">Today’s News</h2>
         ${newsStories.map((id) => `<div data-testid="news_sidebar_article_${id}" id="${id}">Story ${id}</div>`).join('')}
@@ -154,6 +155,7 @@ const newExploreMarkup = `
       <li data-index="0" id="explore-news"><a href="/i/trending/1">A story</a></li>
       ${trends.map((id, index) => `
         <li data-index="${index + 1}" id="explore-${id}"><a href="/search?q=${id}">#${id}</a></li>`).join('')}
+      <li data-index="8" id="explore-person"><div data-href="/erin"><span class="x-avatar"></span>@erin <a href="/search?q=%23tea">#tea</a></div></li>
       ${newPost({ id: 'explore-post', author: 'bob' }, 9)}`)}
   </div>`;
 
@@ -164,7 +166,7 @@ const newSidebar = `
   <aside><div><div id="sidebar-stack">
     <form role="search" id="sidebar-search"><input type="search" aria-label="Search X"></form>
     <section id="search-filters"><h2>Search filters</h2><a href="/search-advanced">Advanced search</a></section>
-    <section id="relevant-people"><h2>Relevant people</h2><div>@bob likes <a href="/search?q=%23tea">#tea</a></div></section>
+    <section id="relevant-people"><h2>Relevant people</h2><div>@bob likes <a href="/search?q=%23tea">#tea</a> and <a href="/explorecanada">@explorecanada</a></div></section>
     <section id="news-box"><h2 id="news-heading">Today’s News</h2>
       ${newsStories.map((id) => `<a href="/i/trending/${id}" id="${id}">Story ${id}</a>`).join('')}
     </section>

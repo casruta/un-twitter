@@ -33,10 +33,10 @@
  * Backup: posts on Home are never visible, even where the rule above misses
  * them. content.js then removes the space they leave and warns in the popup.
  */
-:root[data-untwitter-home] main article:not(form *) {
+:root[data-untwitter-home] main article:not(form *, [role="dialog"] *) {
   visibility: hidden !important;
 }
-:root[data-untwitter-home][data-untwitter-fallback] main article:not(form *) {
+:root[data-untwitter-home][data-untwitter-fallback] main article:not(form *, [role="dialog"] *) {
   display: none !important;
 }
 
@@ -48,12 +48,16 @@
 }
 
 /*
- * The older app's sidebar boxes, heading and "Show more" link included. Any
- * block that holds trends or links to them is hidden, unless it also holds
- * something else the person uses: search, Who to follow, or the footer links.
+ * The older app's sidebar boxes, heading and "Show more" link included. Only
+ * the box right around the trends or news is hidden, never one that also holds
+ * search, Who to follow or the footer links. Explore links are matched in full,
+ * so a link to an account such as @explorecanada doesn't count.
  */
 :root[data-untwitter-on] [data-testid="sidebarColumn"]
-:is(div, section):has([data-testid="trend"], [data-testid="news_sidebar"], a[href^="/explore"], a[href^="/i/trending/"]):not(:has(form, input, aside, nav, [data-testid="UserCell"])) {
+:is(
+  section:has([data-testid="trend"], a[href="/explore"], a[href^="/explore/"], a[href^="/i/trending/"]),
+  div:has(> section [data-testid="trend"], > section a[href="/explore"], > section a[href^="/explore/"], > section a[href^="/i/trending/"], > [data-testid="news_sidebar"])
+):not(:has(form, input, aside, nav, [data-testid="UserCell"])) {
   display: none !important;
 }
 
@@ -62,13 +66,13 @@
  * Navigation is never hidden, even if X moves its menu into an aside.
  */
 :root[data-untwitter-on] aside
-section:not(nav *):has(a[href^="/explore"], a[href^="/i/trending/"]):not(:has(form, nav, [data-who-to-follow])) {
+section:not(nav *):has(a[href="/explore"], a[href^="/explore/"], a[href^="/i/trending/"]):not(:has(form, nav, [data-who-to-follow])) {
   display: none !important;
 }
 
 /* Trend and news rows on Explore. Rows that hold a post or a person stay. */
 :root[data-untwitter-explore] main
-li[data-index]:has(a[href^="/search?"], a[href^="/i/trending/"]):not(:has(article, [data-who-to-follow])),
+li[data-index]:has(a[href^="/search?"], a[href^="/i/trending/"]):not(:has(article, .x-avatar, [data-who-to-follow])),
 :root[data-untwitter-explore] [data-testid="cellInnerDiv"]:has(a[href^="/i/trending/"]):not(:has(article, [data-testid="UserCell"])) {
   display: none !important;
 }

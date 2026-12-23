@@ -24,6 +24,7 @@ To use an existing Chromium installation that allows unpacked extensions, set `C
 | Composer over Home | Opening the composer from Home or directly, and its drafts screen, keeps the timeline hidden behind it. |
 | Other languages | Home in another display language hides the same things and leaves no blank space. |
 | Newer X app | On a copy of X’s newer web app, Home posts, trends and news are hidden, with no warning. The composer, tabs, search, Relevant people, Who to follow and other pages’ posts stay. |
+| Everything else | On every kind of page in both apps, each element outside the Home feed, trends and news looks the same with hiding on as with it off. |
 | Toggle and persistence | Turning hiding off shows the timeline and trends in open tabs. Turning it on hides them again. The setting survives a reload and applies in a second tab. |
 | Renamed markers | If the timeline’s test IDs and labels disappear, Home posts are still hidden and the popup shows a warning. The warning clears on a normal Home page. |
 
