@@ -330,3 +330,62 @@ test('X’s newer app: the switch, page changes and the menu work as on the olde
   await assertHidden(page, '#followed');
   await assertHidden(page, '#trend-1');
 });
+
+// Everything Un Twitter is allowed to change on each page: the Home timeline
+// and trending topics. Anything else must look the same with hiding on and off.
+const allowedChanges = [
+  '#feed', 'section:has(> div > #feed)', '#trends-box', '#news-box',
+  '[data-testid="cellInnerDiv"]:has([data-testid="trend"])', '[id^="explore-trend-"]', '#explore-news',
+].join(', ');
+const comparedPages = [
+  ...['/home', '/home?lang=es', '/explore', '/bob', '/notifications', '/messages', '/bob/status/123', '/search?q=test'],
+  ...['/home?app=new', '/explore?app=new', '/bob?app=new', '/notifications?app=new', '/messages?app=new'],
+];
+
+async function pageState(page, url) {
+  await page.goto(`https://x.com${url}`);
+  await page.locator('main *').first().waitFor({ state: 'attached' });
+  await waitForFrames(page, 3);
+  return page.evaluate((allowed) => {
+    const state = {};
+    const path = (element) => {
+      const parts = [];
+      for (let node = element; node && node !== document.body; node = node.parentElement) {
+        parts.unshift(`${node.tagName}${node.id ? `#${node.id}` : ''}:${[...node.parentElement.children].indexOf(node)}`);
+      }
+      return parts.join('>');
+    };
+    for (const element of document.body.querySelectorAll('*')) {
+      if (element.closest('script') || element.closest(allowed)) continue;
+      const box = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      const visible = element.getClientRects().length > 0 && style.visibility === 'visible';
+      // Blocks that hold the timeline or trends get shorter, but must stay shown.
+      const size = element.querySelector(allowed) ? '' : `${Math.round(box.width)}x${Math.round(box.height)}`;
+      state[path(element)] = `${visible} ${style.display} ${style.opacity} ${size}`;
+    }
+    return state;
+  }, allowedChanges);
+}
+
+test('nothing outside Home timeline posts and trending changes when hiding is on', async (t) => {
+  const context = await startBrowser(t);
+  const page = await context.newPage();
+  const withHiding = {};
+  for (const url of comparedPages) withHiding[url] = await pageState(page, url);
+
+  const popup = await findPopup(context);
+  const toggle = popup.getByRole('checkbox', { name: 'Hide timeline and trending' });
+  await toggle.and(popup.locator(':enabled')).waitFor();
+  await toggle.uncheck();
+  await toggle.and(popup.locator(':enabled')).waitFor();
+
+  for (const url of comparedPages) {
+    const withoutHiding = await pageState(page, url);
+    const changed = Object.keys(withoutHiding)
+      .filter((key) => withoutHiding[key] !== withHiding[url][key])
+      .map((key) => `${key}: ${withHiding[url][key]} → ${withoutHiding[key]}`);
+    assert.deepEqual(changed, [], `${url} changed outside the timeline and trends`);
+    assert.deepEqual(Object.keys(withoutHiding).sort(), Object.keys(withHiding[url]).sort(), `${url} gained or lost elements`);
+  }
+});
