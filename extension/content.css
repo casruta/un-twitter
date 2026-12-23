@@ -1,23 +1,40 @@
-:root[data-untwitter-home] [data-testid="primaryColumn"] [data-testid="cellInnerDiv"]
-article[data-testid="tweet"]:not([data-untwitter-own-post]),
-:root[data-untwitter-home] [data-testid="primaryColumn"] [data-testid="cellInnerDiv"]
-article[data-testid="tweet"]:not([data-untwitter-own-post]) * {
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
+/*
+ * Un Twitter hides two things and leaves the rest of X as it is:
+ * 1. Posts in the Home timeline (For You and Following). The tabs and the
+ *    composer above the timeline stay.
+ * 2. Trending topics, in the sidebar's "What's happening" box and wherever
+ *    else X lists trends, such as Explore.
+ *
+ * Selectors use X's test IDs and labels, which change far less often than its
+ * class names. content.js checks that they still work and falls back to hiding
+ * every Home post if they stop matching.
+ */
 
-/* Let X keep measuring rows it positions itself. Collapse ordinary flow posts. */
-:root[data-untwitter-home] [data-testid="primaryColumn"]
-[data-testid="cellInnerDiv"]:not([style*="position: absolute"]):not([style*="transform"])
-article[data-testid="tweet"]:not([data-untwitter-own-post]) {
+/* Home timeline: the list itself, and each row as a backup. */
+:root[data-untwitter-home] [data-testid="primaryColumn"] [aria-label^="Timeline: "],
+:root[data-untwitter-home] [data-testid="primaryColumn"] [data-testid="cellInnerDiv"],
+:root[data-untwitter-on] [aria-label="Timeline: Your Home Timeline"] {
   display: none !important;
 }
 
-:root[data-untwitter-home] [data-testid="primaryColumn"] [data-testid="cellInnerDiv"]
-article[data-testid="tweet"] :is(
-  [data-testid="quoteTweet"],
-  [role="link"]:has(:is([data-testid="User-Name"], [data-testid="tweetText"])),
-  a[href*="/status/"]:has(:is([data-testid="User-Name"], [data-testid="tweetText"]))
-):not([data-untwitter-own-quote]) {
+/* Used only when the markers above stop matching X's page. */
+:root[data-untwitter-home][data-untwitter-fallback] :is([data-testid="primaryColumn"], main) article {
+  display: none !important;
+}
+
+/* Trending topics anywhere on X. */
+:root[data-untwitter-on] [data-testid="trend"],
+:root[data-untwitter-on] [data-testid="cellInnerDiv"]:has([data-testid="trend"]),
+:root[data-untwitter-on] [aria-label="Timeline: Trending now"] {
+  display: none !important;
+}
+
+/*
+ * The sidebar's trending box, heading and "Show more" link included. Any block
+ * in the sidebar that holds trends is hidden, unless it also holds something
+ * else the person uses: the search box, Who to follow, or the footer links.
+ */
+:root[data-untwitter-on] [data-testid="sidebarColumn"]
+:is(div, section):has([data-testid="trend"]):not(:has(form, input, aside, nav, [data-testid="UserCell"])) {
   display: none !important;
 }

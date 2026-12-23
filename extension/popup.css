@@ -63,3 +63,12 @@ input {
   color: var(--secondary);
   font-size: 13px;
 }
+
+#warning {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 1px solid light-dark(#c98a00, #e0b04a);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 13px;
+}

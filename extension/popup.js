@@ -1,20 +1,32 @@
 const checkbox = document.getElementById("enabled");
 const statusText = document.getElementById("status");
+const warningText = document.getElementById("warning");
 let savedEnabled = true;
+
+const warnings = {
+  posts: "X changed its Home page, so Un Twitter is hiding every post there as a backup. Check for an update.",
+  layout: "Un Twitter can’t find X’s Home timeline. X may have changed its page. Check for an update.",
+};
 
 function renderSetting(enabled) {
   savedEnabled = enabled;
   checkbox.checked = enabled;
   checkbox.disabled = false;
   statusText.textContent = enabled
-    ? "Other accounts’ posts are hidden on Home."
-    : "Your Home timeline is shown as usual.";
+    ? "Home timeline posts and trending topics are hidden."
+    : "X is shown as usual.";
+}
+
+function renderWarning(warning) {
+  const message = warnings[warning?.problem];
+  warningText.hidden = !message;
+  warningText.textContent = message ?? "";
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changes.enabled) {
-    renderSetting(changes.enabled.newValue !== false);
-  }
+  if (area !== "local") return;
+  if (changes.enabled) renderSetting(changes.enabled.newValue !== false);
+  if (changes.layoutWarning) renderWarning(changes.layoutWarning.newValue);
 });
 
 checkbox.addEventListener("change", async () => {
@@ -33,8 +45,11 @@ checkbox.addEventListener("change", async () => {
   }
 });
 
-chrome.storage.local.get({ enabled: true }).then(
-  (settings) => renderSetting(settings.enabled !== false),
+chrome.storage.local.get({ enabled: true, layoutWarning: null }).then(
+  (settings) => {
+    renderSetting(settings.enabled !== false);
+    renderWarning(settings.layoutWarning);
+  },
   () => {
     statusText.textContent = "Couldn’t load the setting. Reopen this popup to try again.";
   },
