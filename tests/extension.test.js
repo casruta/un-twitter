@@ -396,3 +396,28 @@ test('nothing outside Home timeline posts and trending changes when hiding is on
   await assertVisible(page, '#followed');
   await assertVisible(page, '#trend-1');
 });
+
+test('while the sidebar loads, and with a post open in a dialog, only posts and trends hide', async (t) => {
+  const context = await startBrowser(t);
+  const page = await context.newPage();
+  await page.goto(homeUrl);
+  // X draws the trends before search, Who to follow and the footer arrive.
+  await page.locator('#sidebar-stack').evaluate((stack) => {
+    for (const part of stack.querySelectorAll('form, aside, nav')) part.remove();
+  });
+  await waitForFrames(page, 3);
+  for (const selector of ['#sidebar-stack', '#live-box']) await assertVisible(page, selector);
+  await assertHidden(page, '#trends-heading');
+
+  // A post opened from Home, such as a photo or a reply, is drawn in a dialog.
+  await page.locator('main').evaluate((main) => {
+    main.insertAdjacentHTML('beforeend', '<div role="dialog"><article id="dialog-post">Opened post</article></div>');
+  });
+  await waitForFrames(page, 3);
+  await assertVisible(page, '#dialog-post');
+  await assertHidden(page, '#followed');
+  await page.waitForTimeout(2500);
+  const popup = await findPopup(context);
+  await popup.locator('#enabled:enabled').waitFor();
+  assert.equal(await popup.locator('#warning').isHidden(), true);
+});
