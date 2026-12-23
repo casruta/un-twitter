@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   browser-tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Playwright 1.58 supports up to Ubuntu 24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
