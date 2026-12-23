@@ -373,6 +373,10 @@ test('nothing outside Home timeline posts and trending changes when hiding is on
   const page = await context.newPage();
   const withHiding = {};
   for (const url of comparedPages) withHiding[url] = await pageState(page, url);
+  // Make sure the two states really differ, so the comparison means something.
+  await page.goto(homeUrl);
+  await assertHidden(page, '#followed');
+  await assertHidden(page, '#trend-1');
 
   const popup = await findPopup(context);
   const toggle = popup.getByRole('checkbox', { name: 'Hide timeline and trending' });
@@ -388,4 +392,7 @@ test('nothing outside Home timeline posts and trending changes when hiding is on
     assert.deepEqual(changed, [], `${url} changed outside the timeline and trends`);
     assert.deepEqual(Object.keys(withoutHiding).sort(), Object.keys(withHiding[url]).sort(), `${url} gained or lost elements`);
   }
+  await page.goto(homeUrl);
+  await assertVisible(page, '#followed');
+  await assertVisible(page, '#trend-1');
 });
