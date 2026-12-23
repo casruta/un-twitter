@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { fixture, post } from './fixture.js';
+import { fixture, newPost, post } from './fixture.js';
 
 const extensionPath = fileURLToPath(new URL('../extension', import.meta.url));
 const homeUrl = 'https://x.com/home';
@@ -80,7 +80,19 @@ async function findPopup(context) {
 }
 
 const homePosts = ['#own', '#followed', '#recommended', '#promoted', '#quoted'];
-const sidebarTrends = ['#trend-1', '#trend-2', '#trend-3', '#trends-heading', '#trends-more'];
+const sidebarTrends = ['#trend-1', '#trend-2', '#trend-3', '#trends-heading', '#trends-more', '#news-1', '#news-heading'];
+
+// Hidden posts must not leave blank space to scroll through.
+async function assertNoBlankSpace(page) {
+  const height = await page.locator('#feed').evaluate((feed) => {
+    let shown = feed.getBoundingClientRect().height;
+    for (let box = feed; box; box = box.parentElement) {
+      if (getComputedStyle(box).overflow === 'clip') shown = Math.min(shown, box.getBoundingClientRect().height);
+    }
+    return shown;
+  });
+  assert.equal(height, 0);
+}
 
 test('Home hides every timeline post and keeps the tabs, composer and navigation', async (t) => {
   const context = await startBrowser(t);
@@ -219,4 +231,69 @@ test('if X renames its markers, Home posts stay hidden and the popup warns', asy
   await page.goto(homeUrl);
   await assertHidden(page, '#followed');
   await popup.getByRole('alert').waitFor({ state: 'hidden' });
+});
+
+test('Home in another language hides the timeline without leaving blank space', async (t) => {
+  const context = await startBrowser(t);
+  const page = await context.newPage();
+  for (const query of ['', '?lang=es']) {
+    await page.goto(`${homeUrl}${query}`);
+    for (const selector of [...homePosts, ...sidebarTrends]) await assertHidden(page, selector);
+    await assertVisible(page, '#composer');
+    await assertNoBlankSpace(page);
+  }
+});
+
+test('a composer opened directly, or its drafts screen, keeps the timeline hidden', async (t) => {
+  const context = await startBrowser(t);
+  const page = await context.newPage();
+  for (const query of ['?lang=es', '?app=new']) {
+    await page.goto(`https://x.com/compose/post${query}`);
+    await assertHidden(page, '#followed');
+    await page.evaluate(() => history.pushState({}, '', '/compose/post/unsent/drafts'));
+    await waitForFrames(page, 3);
+    await assertHidden(page, '#followed');
+  }
+});
+
+test('X’s newer app: Home hides posts and trends, and everything else stays', async (t) => {
+  const context = await startBrowser(t);
+  const page = await context.newPage();
+  await page.goto(`${homeUrl}?app=new`);
+  for (const selector of [...homePosts, ...sidebarTrends]) await assertHidden(page, selector);
+  for (const selector of [
+    '#for-you', '#following', '#composer', '#composer-preview', '#live-bar', '#sidebar-search',
+    '#search-filters', '#relevant-people', '#who-to-follow', '#suggested-user', '#footer',
+  ]) {
+    await assertVisible(page, selector);
+  }
+  await assertNoBlankSpace(page);
+  await page.locator('#feed').evaluate((feed, markup) => {
+    feed.insertAdjacentHTML('beforeend', markup);
+  }, newPost({ id: 'appended', author: 'bob' }, 5));
+  await assertHidden(page, '#appended');
+  // A dialog with its own address, such as Settings, is drawn over Home.
+  await page.evaluate(() => history.pushState({}, '', '/settings/account'));
+  await waitForFrames(page, 3);
+  await assertHidden(page, '#followed');
+  assert.deepEqual(await page.evaluate(() => window.visibleHiddenFrames), []);
+
+  const popup = await findPopup(context);
+  await popup.locator('#enabled:enabled').waitFor();
+  assert.equal(await popup.locator('#warning').isHidden(), true);
+});
+
+test('X’s newer app: other pages keep their posts, and Explore hides only trends', async (t) => {
+  const context = await startBrowser(t);
+  const page = await context.newPage();
+  await page.goto('https://x.com/bob?app=new');
+  await assertVisible(page, '#off-home');
+  await assertVisible(page, '#off-home-quote');
+  await assertHidden(page, '#trend-1');
+  await page.goto('https://x.com/explore?app=new');
+  for (const selector of ['#explore-news', '#explore-trend-1', '#explore-trend-2', '#explore-trend-3']) {
+    await assertHidden(page, selector);
+  }
+  await assertVisible(page, '#explore-search');
+  await assertVisible(page, '#explore-post');
 });

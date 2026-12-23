@@ -2,26 +2,36 @@
   // Root attributes the stylesheet keys off. Everything else on X is left alone.
   const onMarker = "data-untwitter-on";
   const homeMarker = "data-untwitter-home";
+  const exploreMarker = "data-untwitter-explore";
   const fallbackMarker = "data-untwitter-fallback";
 
-  const homePath = /^\/home\/?$/;
-  const composerPath = /^\/compose\/(?:post|tweet)\/?$/;
+  const homePath = /^\/(?:home\/?)?$/;
+  const explorePath = /^\/explore(?:\/|$)/;
+  // The composer and its drafts, schedule and media screens.
+  const composerPath = /^\/compose\/(?:post|tweet)(?:\/|$)/;
 
+  // The Home timeline in X's older and newer web apps, as in content.css.
+  const timelines = [
+    '[data-testid="primaryColumn"] :is([aria-label^="Timeline: "], :has(> [data-testid="cellInnerDiv"]))',
+    "main section:not(header *):has(li[data-index])",
+  ].join(", ");
+  // Parts that show the page is one of the two apps' Home.
+  const knownLayout = '[data-testid="primaryColumn"], [role="tab"][data-pinned-timeline]';
+
+  // How long a post may sit outside the timeline before the backup takes over.
+  // X can briefly draw one there while it changes pages.
+  const strayGraceMs = 1500;
   // How long Home may go without X's usual page parts before we warn.
   const layoutGraceMs = 10000;
 
   let enabled = true;
   let settingChanged = false;
-  let previousPath = "";
+  let previousPath = null;
   let homeBehindComposer = false;
   let homeSince = 0;
+  let straySince = 0;
   let lastReport = "";
   let checkQueued = false;
-
-  function isVisible(element) {
-    if (!element.getClientRects().length) return false;
-    return getComputedStyle(element).visibility !== "hidden";
-  }
 
   // Tell the popup whether hiding still matches X's page. Only writes when the
   // result changes, so storage is not touched on every page update.
@@ -40,26 +50,33 @@
     }
   }
 
-  // If X renames the markers the stylesheet uses, posts could show again. When
-  // that happens, fall back to hiding every post on Home and warn in the popup.
+  // The stylesheet keeps every Home post invisible. If X changes its page so
+  // that posts are no longer inside a timeline we know, remove the blank space
+  // they leave and warn in the popup.
   function checkHome() {
     checkQueued = false;
     const root = document.documentElement;
     if (!enabled || !root?.hasAttribute(homeMarker)) return;
 
-    const column = document.querySelector('[data-testid="primaryColumn"]');
-    const scope = column ?? document.querySelector("main");
-    const leaked = Boolean(scope) && [...scope.querySelectorAll("article")].some(isVisible);
-    const timeline = column?.querySelector('[aria-label^="Timeline: "], [data-testid="cellInnerDiv"]');
+    const main = document.querySelector("main");
+    if (!main) return;
+    const stray = [...main.querySelectorAll("article")]
+      .some((post) => !post.closest(timelines) && !post.closest("form"));
 
-    if (leaked) {
+    if (stray) {
+      straySince ||= Date.now();
+      if (Date.now() - straySince < strayGraceMs) return;
       root.setAttribute(fallbackMarker, "");
       report("posts");
-    } else if (!column && Date.now() - homeSince > layoutGraceMs && document.querySelector("main")) {
-      root.setAttribute(fallbackMarker, "");
-      report("layout");
-    } else if (timeline && !root.hasAttribute(fallbackMarker)) {
+      return;
+    }
+    straySince = 0;
+    if (root.hasAttribute(fallbackMarker)) return;
+    if (main.querySelector(timelines)) {
       report(null);
+    } else if (Date.now() - homeSince > layoutGraceMs && !main.querySelector(knownLayout)
+      && document.querySelector('a[href="/home"]')) { // Signed in, so this should be Home.
+      report("layout");
     }
   }
 
@@ -73,7 +90,9 @@
   function update() {
     const path = location.pathname;
     if (path !== previousPath) {
-      homeBehindComposer = composerPath.test(path) && (homePath.test(previousPath) || homeBehindComposer);
+      homeBehindComposer = composerPath.test(path)
+        // Opened from Home, or directly, which X draws over Home.
+        && (previousPath === null || homePath.test(previousPath) || homeBehindComposer);
       previousPath = path;
     }
     const root = document.documentElement;
@@ -83,8 +102,12 @@
     const wasHome = root.hasAttribute(homeMarker);
     root.toggleAttribute(onMarker, enabled);
     root.toggleAttribute(homeMarker, isHome);
+    root.toggleAttribute(exploreMarker, enabled && explorePath.test(path));
     if (!isHome) root.removeAttribute(fallbackMarker);
-    if (isHome && !wasHome) homeSince = Date.now();
+    if (isHome && !wasHome) {
+      homeSince = Date.now();
+      straySince = 0;
+    }
     queueCheck();
   }
 
