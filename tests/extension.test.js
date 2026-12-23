@@ -297,3 +297,36 @@ test('X’s newer app: other pages keep their posts, and Explore hides only tren
   await assertVisible(page, '#explore-search');
   await assertVisible(page, '#explore-post');
 });
+
+test('X’s newer app: the switch, page changes and the menu work as on the older app', async (t) => {
+  const context = await startBrowser(t);
+  const page = await context.newPage();
+  await page.goto(`${homeUrl}?app=new`);
+  await assertHidden(page, '#followed');
+  await assertHidden(page, '#trend-1');
+
+  for (const link of ['#notifications-link', '#messages-link', '#bob-link', '#direct-post-link']) {
+    await page.locator(link).click();
+    await assertVisible(page, '#off-home');
+    await assertVisible(page, '#explore-link');
+    await assertVisible(page, '#who-to-follow');
+    await page.goBack();
+    await assertHidden(page, '#followed');
+    await assertVisible(page, '#composer');
+  }
+  await page.locator('#explore-link').click();
+  await assertVisible(page, '#explore-post');
+  await page.locator('#home-link').click();
+  await assertHidden(page, '#followed');
+  assert.deepEqual(await page.evaluate(() => window.visibleHiddenFrames), []);
+
+  const popup = await findPopup(context);
+  const toggle = popup.getByRole('checkbox', { name: 'Hide timeline and trending' });
+  await toggle.and(popup.locator(':enabled')).waitFor();
+  await toggle.uncheck();
+  await assertVisible(page, '#followed');
+  await assertVisible(page, '#trend-1');
+  await toggle.check();
+  await assertHidden(page, '#followed');
+  await assertHidden(page, '#trend-1');
+});

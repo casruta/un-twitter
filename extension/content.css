@@ -57,9 +57,12 @@
   display: none !important;
 }
 
-/* The same boxes in the newer app, where each is a section in an aside. */
+/*
+ * The same boxes in the newer app, where each is a section in an aside.
+ * Navigation is never hidden, even if X moves its menu into an aside.
+ */
 :root[data-untwitter-on] aside
-section:has(a[href^="/explore"], a[href^="/i/trending/"]):not(:has(form, [data-who-to-follow])) {
+section:not(nav *):has(a[href^="/explore"], a[href^="/i/trending/"]):not(:has(form, nav, [data-who-to-follow])) {
   display: none !important;
 }
 
