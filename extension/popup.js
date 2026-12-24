@@ -2,6 +2,7 @@ const checkbox = document.getElementById("enabled");
 const statusText = document.getElementById("status");
 const warningText = document.getElementById("warning");
 let savedEnabled = true;
+let savedWarning = null;
 
 const warnings = {
   posts: "X changed its Home page, so Un Twitter is hiding every post there as a backup. Check for an update.",
@@ -15,10 +16,13 @@ function renderSetting(enabled) {
   statusText.textContent = enabled
     ? "Home timeline posts and trending topics are hidden."
     : "X is shown as usual.";
+  renderWarning(savedWarning);
 }
 
 function renderWarning(warning) {
-  const message = warnings[warning?.problem];
+  savedWarning = warning;
+  // The warnings describe hiding, so they apply only while it is on.
+  const message = savedEnabled ? warnings[warning?.problem] : undefined;
   warningText.hidden = !message;
   warningText.textContent = message ?? "";
 }

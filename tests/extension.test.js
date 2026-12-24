@@ -228,6 +228,16 @@ test('if X renames its markers, Home posts stay hidden and the popup warns', asy
   await popup.getByRole('alert').waitFor({ state: 'visible' });
   assert.match(await popup.getByRole('alert').textContent(), /changed its Home page/);
 
+  // With hiding off, nothing is hidden, so the warning would be wrong.
+  await popup.getByRole('checkbox').click();
+  await popup.getByText('X is shown as usual.').waitFor();
+  await popup.getByRole('alert').waitFor({ state: 'hidden' });
+  await popup.reload();
+  await popup.getByText('X is shown as usual.').waitFor();
+  await popup.getByRole('alert').waitFor({ state: 'hidden' });
+  await popup.getByRole('checkbox').click();
+  await popup.getByRole('alert').waitFor({ state: 'visible' });
+
   await page.goto(homeUrl);
   await assertHidden(page, '#followed');
   await popup.getByRole('alert').waitFor({ state: 'hidden' });
